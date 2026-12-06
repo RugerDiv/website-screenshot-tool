@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Screenshot Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        :root {
+            --bg-light: #f0f4f8;
+            --bg-dark: #e2e8f0;
+            --card-bg: #ffffff;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #60a5fa;
+            --text-dark: #2d3748;
+            --text-muted: #718096;
+            --border-color: #cbd5e0;
+            --shadow-color: rgba(0,0,0,0.1);
+            --error-color: #ef4444;
+        }
+        html.dark {
+            --bg-light: #1a202c;
+            --bg-dark: #2d3748;
+            --card-bg: #2d3748;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #60a5fa;
+            --text-dark: #e2e8f0;
+            --text-muted: #a0aec0;
+            --border-color: #4a5568;
+            --shadow-color: rgba(0,0,0,0.4);
+            --error-color: #f87171;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-light);
+            background-image: linear-gradient(160deg, var(--bg-dark) 0%, var(--bg-light) 100%);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .main-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            text-align: center;
+        }
+        .header-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .header-section .icon-wrapper {
+            width: 80px;
+            height: 80px;
+            background-color: color-mix(in srgb, var(--accent-primary) 15%, transparent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+        }
+        .main-card {
+            background-color: var(--card-bg);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            width: 100%;
+            box-shadow: 0 15px 30px var(--shadow-color);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .input-group {
+            text-align: left;
+            margin-bottom: 1.5rem;
+        }
+        .input-field {
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-dark);
+            transition: all 0.3s ease;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+        }
+        .input-field:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 30%, transparent);
+            outline: none;
+        }
+        .action-button {
+            background-image: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            transition: all 0.2s ease-in-out;
+            border-radius: 0.75rem;
+            padding: 1rem 1.5rem;
+            font-size: 1.125rem;
+        }
+        .action-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px color-mix(in srgb, var(--accent-primary) 40%, transparent);
+        }
+        .action-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background-image: none;
+            background-color: var(--text-muted);
+            box-shadow: none;
+        }
+        .modal-overlay {
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            transition: background-color 0.3s ease, backdrop-filter 0.3s ease;
+        }
+        .modal-card {
+            background-color: var(--card-bg);
+            border-radius: 1.5rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 15px 30px var(--shadow-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        .screenshot-display {
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-top: 1.5rem;
+            position: relative;
+        }
+        .screenshot-display img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 0.75rem;
+        }
+        .screenshot-placeholder {
+            color: var(--text-muted);
+        }
+        .custom-alert-button {
+            background-color: var(--accent-primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .custom-alert-button:hover {
+            filter: brightness(1.1);
+        }
+        .header-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+            padding: 0 1rem;
+            box-sizing: border-box;
+        }
+        .portfolio-link {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .portfolio-link:hover {
+            color: var(--accent-primary);
+        }
+        .portfolio-link svg {
+            width: 18px;
+            height: 18px;
+        }
+        .footer-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .footer-link {
+            display: flex;
+            align-items: center;
+            color: var(--text-muted);
+            transition: color 0.2s ease;
+        }
+        .footer-link:hover {
+            color: var(--accent-primary);
+        }
+        .footer-link svg {
+            width: 18px;
+            height: 18px;
+            margin-left: 0.25rem;
+        }
+        .fullscreen-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            cursor: grab;
+            overflow: hidden;
+        }
+        .fullscreen-overlay img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transform-origin: 0 0;
+            transition: transform 0.1s ease-out;
+            cursor: grab;
+        }
+        .fullscreen-controls {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            display: flex;
+            gap: 0.5rem;
+            z-index: 1001;
+        }
+        .fullscreen-control-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .fullscreen-control-btn:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="header-top-row fixed top-0 left-0 right-0 z-10 p-4">
+        <a href="https://webnirugerto.netlify.app/" target="_blank" rel="noreferrer" class="portfolio-link">
+            <i data-lucide="user"></i>
+            <span>Portfolio</span>
+        </a>
+        <button id="theme-toggle" class="p-2 rounded-full bg-transparent hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+            <i data-lucide="sun" class="w-6 h-6 text-text-dark"></i>
+        </button>
+    </div>
+
+    <div id="main-container" class="main-container pt-16">
+        <header class="header-section">
+            <div class="icon-wrapper">
+                <i data-lucide="monitor" class="w-10 h-10 text-accent-primary"></i>
+            </div>
+            <h1 class="text-3xl font-bold">Website Screenshot Tool</h1>
+            <p class="text-sm text-text-muted mt-1">Generate a remote screenshot without opening the page in your browser.</p>
+            <div id="service-status" class="text-sm text-text-muted mt-2">Screenshot Engine Ready.</div>
+        </header>
+
+        <main id="main-card" class="main-card">
+            <div class="input-group">
+                <label class="block text-sm font-semibold mb-2" for="url-input">Website URL</label>
+                <div class="relative">
+                    <i data-lucide="link" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted"></i>
+                    <input type="text" id="url-input" class="input-field w-full pl-10 pr-4 py-3" placeholder="https://example.com">
+                </div>
+                <p role="note" class="text-xs text-amber-500 mt-2">Your URL is sent to Microlink and may be sent to Thum.io if Microlink fails. Only submit public URLs you are authorized to preview; do not include credentials or private link tokens.</p>
+            </div>
+            <button id="generate-button" class="action-button w-full font-bold">
+                <i data-lucide="camera" class="inline-block w-5 h-5 mr-2"></i>
+                <span>GENERATE SCREENSHOT</span>
+            </button>
+
+            <div id="screenshot-display" class="screenshot-display">
+                <span class="screenshot-placeholder">Screenshot will appear here</span>
+                <button id="fullscreen-button" class="absolute bottom-2 right-2 bg-gray-800/70 text-white p-2 rounded-full hidden">
+                    <i data-lucide="maximize" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <button id="download-button" class="action-button w-full font-bold mt-4" disabled>
+                <i data-lucide="download" class="inline-block w-5 h-5 mr-2"></i>
+                <span>DOWNLOAD IMAGE</span>
+            </button>
+        </main>
+
+        <footer class="text-sm text-text-muted mt-4">
+            <div class="footer-content">
+                <p>&copy; Pogi Ruger</p>
+                <a href="https://webnirugerto.netlify.app/" target="_blank" rel="noreferrer" class="footer-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                </a>
+            </div>
+        </footer>
+    </div>
+
+    <div id="progress-modal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+        <div class="modal-card w-full max-w-md p-8 text-center space-y-6">
+            <div class="w-20 h-20 text-accent-primary mx-auto">
+                <i data-lucide="loader" class="w-full h-full spinner"></i>
+            </div>
+            <h2 class="text-2xl font-bold">Generating Screenshot...</h2>
+            <p class="text-text-muted">Please wait while the image is being captured.</p>
+        </div>
+    </div>
+
+    <div id="custom-alert-modal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+        <div class="modal-card w-full max-w-sm p-8 text-center space-y-4 relative">
+            <h3 id="custom-alert-title" class="text-xl font-bold">Alert</h3>
+            <p id="custom-alert-message" class="text-text-muted"></p>
+            <button id="custom-alert-ok-btn" class="custom-alert-button w-full">OK</button>
+        </div>
+    </div>
+
+    <div id="fullscreen-overlay" class="fullscreen-overlay hidden">
+        <div class="fullscreen-controls">
+            <button id="zoom-in-btn" class="fullscreen-control-btn"><i data-lucide="zoom-in" class="w-6 h-6"></i></button>
+            <button id="zoom-out-btn" class="fullscreen-control-btn"><i data-lucide="zoom-out" class="w-6 h-6"></i></button>
+            <button id="close-fullscreen-btn" class="fullscreen-control-btn"><i data-lucide="x" class="w-6 h-6"></i></button>
+        </div>
+        <img id="fullscreen-image" src="" alt="Full screen screenshot">
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const DOMElements = {
+                html: document.documentElement,
+                urlInput: document.getElementById('url-input'),
+                generateButton: document.getElementById('generate-button'),
+                screenshotDisplay: document.getElementById('screenshot-display'),
+                downloadButton: document.getElementById('download-button'),
+                serviceStatus: document.getElementById('service-status'),
+                themeToggle: document.getElementById('theme-toggle'),
+                progressModal: document.getElementById('progress-modal'),
+                customAlertModal: document.getElementById('custom-alert-modal'),
+                customAlertTitle: document.getElementById('custom-alert-title'),
+                customAlertMessage: document.getElementById('custom-alert-message'),
+                customAlertOkBtn: document.getElementById('custom-alert-ok-btn'),
+                fullscreenButton: document.getElementById('fullscreen-button'),
+                fullscreenOverlay: document.getElementById('fullscreen-overlay'),
+                fullscreenImage: document.getElementById('fullscreen-image'),
+                zoomInBtn: document.getElementById('zoom-in-btn'),
+                zoomOutBtn: document.getElementById('zoom-out-btn'),
+                closeFullscreenBtn: document.getElementById('close-fullscreen-btn'),
+            };
+
+            let AppState = {
+                isGenerating: false,
+                theme: 'light',
+                lastScreenshotUrl: null,
+                zoomLevel: 1,
+                isDragging: false,
+                startX: 0,
+                startY: 0,
+                currentX: 0,
+                currentY: 0,
+            };
+
+            const sounds = {
+                click: new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 2, envelope: { attack: 0.001, decay: 0.1, sustain: 0 }, volume: -15 }).toDestination(),
+                generate: new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }, volume: -10 }).toDestination(),
+                success: new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.1 }, volume: -10 }).toDestination(),
+                error: new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0 }, volume: -15 }).toDestination(),
+            };
+            
+            function showAlert(message, title = 'Alert') {
+                DOMElements.customAlertTitle.textContent = title;
+                DOMElements.customAlertMessage.textContent = message;
+                openModal(DOMElements.customAlertModal);
+            }
+
+            function openModal(modalElement) {
+                modalElement.classList.remove('hidden');
+                modalElement.classList.add('flex');
+            }
+
+            function closeModal(modalElement) {
+                modalElement.classList.add('hidden');
+                modalElement.classList.remove('flex');
+            }
+
+            function loadAppState() {
+                const savedState = localStorage.getItem('screenshotServiceState');
+                if (savedState) {
+                    const parsedState = JSON.parse(savedState);
+                    AppState.theme = parsedState.theme || 'light';
+                }
+            }
+
+            function saveAppState() {
+                localStorage.setItem('screenshotServiceState', JSON.stringify({
+                    theme: AppState.theme,
+                }));
+            }
+
+            function applyTheme(theme) {
+                AppState.theme = theme;
+                if (theme === 'dark') {
+                    DOMElements.html.classList.add('dark');
+                    DOMElements.themeToggle.querySelector('i').setAttribute('data-lucide', 'moon');
+                } else {
+                    DOMElements.html.classList.remove('dark');
+                    DOMElements.themeToggle.querySelector('i').setAttribute('data-lucide', 'sun');
+                }
+                lucide.createIcons({nodes: [DOMElements.themeToggle.querySelector('i')]});
+                saveAppState();
+            }
+
+            function normalizeUrl(url) {
+                if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                    return 'https://' + url;
+                }
+                if (url.startsWith('http://')) {
+                    return 'https://' + url.substring(7);
+                }
+                return url;
+            }
+
+            async function generateScreenshot() {
+                if (AppState.isGenerating) return;
+
+                const rawUrl = DOMElements.urlInput.value.trim();
+                if (rawUrl === '') {
+                    showAlert('Please enter a website URL.');
+                    return;
+                }
+
+                const normalizedUrl = normalizeUrl(rawUrl);
+                
+                AppState.isGenerating = true;
+                DOMElements.generateButton.disabled = true;
+                DOMElements.downloadButton.disabled = true;
+                DOMElements.fullscreenButton.classList.add('hidden');
+                DOMElements.screenshotDisplay.innerHTML = '<div class="w-16 h-16 text-accent-primary mx-auto"><i data-lucide="loader" class="w-full h-full spinner"></i></div>';
+                DOMElements.serviceStatus.textContent = `Capturing screenshot (this may take a few seconds)...`;
+                openModal(DOMElements.progressModal);
+                sounds.generate.triggerAttackRelease('2n');
+
+                let imageUrl = null;
+                let objectUrlToRevoke = null;
+
+                try {
+                    // Try Primary Free API (Microlink)
+                    const apiUrl = `https://api.microlink.io/?url=${encodeURIComponent(normalizedUrl)}&screenshot=true&meta=false`;
+                    const response = await fetch(apiUrl);
+
+                    if (!response.ok) {
+                        throw new Error(`Microlink API error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.status === 'success' && data.data && data.data.screenshot && data.data.screenshot.url) {
+                        const rawImageUrl = data.data.screenshot.url;
+                        
+                        // Fetch the image specifically as a blob so it can be downloaded safely without Cross-Origin conflicts
+                        const imgResponse = await fetch(rawImageUrl);
+                        if (!imgResponse.ok) throw new Error('Failed to fetch primary image blob.');
+                        
+                        const blob = await imgResponse.blob();
+                        imageUrl = URL.createObjectURL(blob);
+                        objectUrlToRevoke = imageUrl;
+                    } else {
+                        throw new Error('API returned an unexpected response format.');
+                    }
+
+                } catch (error) {
+                    console.warn("Primary API failed, trying fallback...", error);
+                    try {
+                        // Fallback API (Thum.io)
+                        const fallbackApiUrl = `https://image.thum.io/get/width/1200/crop/1000/noanimate/${normalizedUrl}`;
+                        const imgResponse = await fetch(fallbackApiUrl);
+                        
+                        if (!imgResponse.ok) throw new Error(`Thum.io API error! status: ${imgResponse.status}`);
+                        
+                        const blob = await imgResponse.blob();
+                        imageUrl = URL.createObjectURL(blob);
+                        objectUrlToRevoke = imageUrl;
+                    } catch (fallbackError) {
+                        console.error("Fallback API also failed.", fallbackError);
+                        sounds.error.triggerAttackRelease('C3', '2n');
+                        showAlert(`Screenshot failed. Ensure the URL is correct, exists, and the website is public.`, 'Screenshot Failed');
+                    }
+                } finally {
+                    AppState.isGenerating = false;
+                    DOMElements.generateButton.disabled = false;
+                    closeModal(DOMElements.progressModal);
+                    DOMElements.serviceStatus.textContent = `Screenshot Engine Ready.`;
+                }
+
+                if (imageUrl) {
+                    sounds.success.triggerAttackRelease('C5', '4n');
+                    const imgElement = document.createElement('img');
+                    imgElement.src = imageUrl;
+                    imgElement.alt = `Screenshot of ${normalizedUrl}`;
+                    
+                    imgElement.onload = () => {
+                        DOMElements.screenshotDisplay.innerHTML = '';
+                        DOMElements.screenshotDisplay.appendChild(imgElement);
+                        DOMElements.downloadButton.disabled = false;
+                        DOMElements.fullscreenButton.classList.remove('hidden');
+                        
+                        // Clean up previously created ObjectURL to avoid memory leaks
+                        if (AppState.lastScreenshotUrl && AppState.lastScreenshotUrl.startsWith('blob:')) {
+                            URL.revokeObjectURL(AppState.lastScreenshotUrl);
+                        }
+                        AppState.lastScreenshotUrl = imageUrl;
+                    };
+                    
+                    imgElement.onerror = () => {
+                        DOMElements.screenshotDisplay.innerHTML = '<span class="screenshot-placeholder text-red-500">Failed to load image.</span>';
+                        DOMElements.downloadButton.disabled = true;
+                        DOMElements.fullscreenButton.classList.add('hidden');
+                        
+                        if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
+                        AppState.lastScreenshotUrl = null;
+                        showAlert('The generated image could not be loaded.', 'Image Load Error');
+                    };
+                } else {
+                    DOMElements.screenshotDisplay.innerHTML = '<span class="screenshot-placeholder">Screenshot will appear here</span>';
+                    DOMElements.downloadButton.disabled = true;
+                    DOMElements.fullscreenButton.classList.add('hidden');
+                    AppState.lastScreenshotUrl = null;
+                }
+            }
+
+            function downloadImage() {
+                if (!AppState.lastScreenshotUrl) {
+                    showAlert('No screenshot to download.', 'Download Error');
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = AppState.lastScreenshotUrl;
+                link.download = `screenshot_${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            function openFullscreen() {
+                if (!AppState.lastScreenshotUrl) {
+                    showAlert('No screenshot to view fullscreen.', 'Fullscreen Error');
+                    return;
+                }
+                DOMElements.fullscreenImage.src = AppState.lastScreenshotUrl;
+                openModal(DOMElements.fullscreenOverlay);
+                AppState.zoomLevel = 1;
+                AppState.currentX = 0;
+                AppState.currentY = 0;
+                applyFullscreenTransform();
+            }
+
+            function closeFullscreen() {
+                closeModal(DOMElements.fullscreenOverlay);
+                DOMElements.fullscreenImage.src = '';
+            }
+
+            function applyFullscreenTransform() {
+                DOMElements.fullscreenImage.style.transform = `scale(${AppState.zoomLevel}) translate(${AppState.currentX}px, ${AppState.currentY}px)`;
+                DOMElements.fullscreenImage.style.cursor = AppState.zoomLevel > 1 ? 'grab' : 'default';
+            }
+
+            function zoom(factor) {
+                AppState.zoomLevel = Math.max(0.1, Math.min(AppState.zoomLevel * factor, 5));
+                applyFullscreenTransform();
+            }
+
+            function startPan(e) {
+                if (AppState.zoomLevel <= 1) return;
+                AppState.isDragging = true;
+                AppState.startX = e.clientX || e.touches[0].clientX;
+                AppState.startY = e.clientY || e.touches[0].clientY;
+                DOMElements.fullscreenImage.style.cursor = 'grabbing';
+            }
+
+            function doPan(e) {
+                if (!AppState.isDragging) return;
+                const clientX = e.clientX || e.touches[0].clientX;
+                const clientY = e.clientY || e.touches[0].clientY;
+                AppState.currentX += (clientX - AppState.startX) / AppState.zoomLevel;
+                AppState.currentY += (clientY - AppState.startY) / AppState.zoomLevel;
+                AppState.startX = clientX;
+                AppState.startY = clientY;
+                applyFullscreenTransform();
+            }
+
+            function endPan() {
+                AppState.isDragging = false;
+                DOMElements.fullscreenImage.style.cursor = AppState.zoomLevel > 1 ? 'grab' : 'default';
+            }
+
+            function setupEventListeners() {
+                DOMElements.generateButton.addEventListener('click', async () => {
+                    if (Tone.context.state !== 'running') await Tone.start();
+                    sounds.click.triggerAttackRelease("C2", "8n");
+                    generateScreenshot();
+                });
+
+                DOMElements.downloadButton.addEventListener('click', () => {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    sounds.click.triggerAttackRelease("C3", "8n");
+                    downloadImage();
+                });
+
+                DOMElements.themeToggle.addEventListener('click', () => {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    sounds.click.triggerAttackRelease("C5", "8n");
+                    applyTheme(AppState.theme === 'light' ? 'dark' : 'light');
+                });
+
+                DOMElements.customAlertOkBtn.addEventListener('click', () => closeModal(DOMElements.customAlertModal));
+
+                DOMElements.fullscreenButton.addEventListener('click', openFullscreen);
+                DOMElements.closeFullscreenBtn.addEventListener('click', closeFullscreen);
+                DOMElements.zoomInBtn.addEventListener('click', () => zoom(1.2));
+                DOMElements.zoomOutBtn.addEventListener('click', () => zoom(0.8));
+
+                DOMElements.fullscreenImage.addEventListener('mousedown', startPan);
+                DOMElements.fullscreenImage.addEventListener('mousemove', doPan);
+                DOMElements.fullscreenImage.addEventListener('mouseup', endPan);
+                DOMElements.fullscreenImage.addEventListener('mouseleave', endPan);
+
+                DOMElements.fullscreenImage.addEventListener('touchstart', startPan);
+                DOMElements.fullscreenImage.addEventListener('touchmove', doPan);
+                DOMElements.fullscreenImage.addEventListener('touchend', endPan);
+            }
+
+            function init() {
+                loadAppState();
+                applyTheme(AppState.theme);
+                DOMElements.serviceStatus.textContent = `Screenshot Engine Ready.`;
+                setupEventListeners();
+                lucide.createIcons();
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>
