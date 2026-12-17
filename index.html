@@ -1,48 +1,53 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Website Screenshot Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
     <style>
         :root {
-            --bg-light: #f0f4f8;
-            --bg-dark: #e2e8f0;
-            --card-bg: #ffffff;
-            --accent-primary: #3b82f6;
-            --accent-secondary: #60a5fa;
-            --text-dark: #2d3748;
-            --text-muted: #718096;
-            --border-color: #cbd5e0;
-            --shadow-color: rgba(0,0,0,0.1);
-            --error-color: #ef4444;
+            --bg-light: #050508;
+            --bg-dark: rgba(10, 10, 14, 0.72);
+            --card-bg: rgba(16, 13, 18, 0.62);
+            --accent-primary: #ff453a;
+            --accent-secondary: #ff7b72;
+            --text-dark: #f5f5f7;
+            --text-muted: #9ca3af;
+            --border-color: rgba(255, 255, 255, 0.12);
+            --shadow-color: rgba(0, 0, 0, 0.75);
+            --error-color: #ff453a;
         }
         html.dark {
-            --bg-light: #1a202c;
-            --bg-dark: #2d3748;
-            --card-bg: #2d3748;
-            --accent-primary: #3b82f6;
-            --accent-secondary: #60a5fa;
-            --text-dark: #e2e8f0;
-            --text-muted: #a0aec0;
-            --border-color: #4a5568;
-            --shadow-color: rgba(0,0,0,0.4);
-            --error-color: #f87171;
+            --bg-light: #050508;
+            --bg-dark: rgba(10, 10, 14, 0.72);
+            --card-bg: rgba(16, 13, 18, 0.62);
+            --accent-primary: #ff453a;
+            --accent-secondary: #ff7b72;
+            --text-dark: #f5f5f7;
+            --text-muted: #9ca3af;
+            --border-color: rgba(255, 255, 255, 0.12);
+            --shadow-color: rgba(0, 0, 0, 0.75);
+            --error-color: #ff6961;
         }
         body {
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             background-color: var(--bg-light);
-            background-image: linear-gradient(160deg, var(--bg-dark) 0%, var(--bg-light) 100%);
+            background-image:
+                radial-gradient(ellipse 75% 55% at 50% 10%, rgba(255, 69, 58, 0.16), transparent 65%),
+                radial-gradient(ellipse 65% 45% at 80% 90%, rgba(255, 107, 99, 0.09), transparent 60%);
             color: var(--text-dark);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            padding: 1rem;
+            padding: 1.5rem 1rem;
             transition: background-color 0.3s ease, color 0.3s ease;
         }
         .main-container {
@@ -72,10 +77,12 @@
         }
         .main-card {
             background-color: var(--card-bg);
-            border-radius: 1.5rem;
+            backdrop-filter: blur(28px) saturate(1.65);
+            -webkit-backdrop-filter: blur(28px) saturate(1.65);
+            border-radius: 1.75rem;
             padding: 2rem;
             width: 100%;
-            box-shadow: 0 15px 30px var(--shadow-color);
+            box-shadow: 0 28px 64px -20px var(--shadow-color), inset 0 1px 0 rgba(255, 255, 255, 0.14);
             border: 1px solid var(--border-color);
             transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
         }
@@ -97,12 +104,14 @@
             outline: none;
         }
         .action-button {
-            background-image: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
-            color: white;
+            background-image: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: #ffffff;
             transition: all 0.2s ease-in-out;
-            border-radius: 0.75rem;
-            padding: 1rem 1.5rem;
-            font-size: 1.125rem;
+            border-radius: 9999px;
+            padding: 0.9rem 1.5rem;
+            font-size: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 12px 28px -10px rgba(255, 69, 58, 0.5);
         }
         .action-button:hover:not(:disabled) {
             transform: translateY(-3px);
